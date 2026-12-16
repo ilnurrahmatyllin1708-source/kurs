@@ -2,5 +2,7 @@ __pycache__/
 *.pyc
 categories.txt
 purchases.txt
+settings.txt
+report.txt
 Задание_пользователя.txt
 Улучшенные_промпты_для_курсовой.txt

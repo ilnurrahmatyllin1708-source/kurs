@@ -23,8 +23,8 @@ class ShoppingManager:
     не повторялись после удаления записей.
     """
 
-    def __init__(self, categories=None, items=None):
-        """Создаёт менеджер с пустыми или переданными списками."""
+    def __init__(self, categories=None, items=None, budget=0.0):
+        """Создаёт менеджер с пустыми или переданными списками и бюджетом."""
         if categories is None:
             self.categories = []
         else:
@@ -33,6 +33,10 @@ class ShoppingManager:
             self.items = []
         else:
             self.items = list(items)
+        if budget is None or budget <= 0:
+            self.budget = 0.0
+        else:
+            self.budget = round(float(budget), 2)
 
         self.last_category_id = 0
         self.last_item_id = 0
@@ -204,6 +208,194 @@ class ShoppingManager:
         return result
 
     # ------------------------------------------------------------------
+    # Поиск, сортировка и дополнительные отчёты
+    # ------------------------------------------------------------------
+
+    def search_items(self, query):
+        """Возвращает товары, в название которых входит подстрока query.
+
+        Регистр букв не учитывается. Пустой запрос даёт пустой список.
+        """
+        text = str(query).strip().lower()
+        if text == "":
+            return []
+        result = []
+        for item in self.items:
+            if text in item.title.lower():
+                result.append(item)
+        return result
+
+    def item_sort_value(self, item, field):
+        """Возвращает значение товара для сравнения при сортировке."""
+        if field == "title":
+            return item.title.lower()
+        if field == "price":
+            return item.price
+        if field == "total":
+            return item.total()
+        if field == "category":
+            return self.category_name(item.category_id).lower()
+        if field == "status":
+            if item.is_bought:
+                return 1
+            return 0
+        return item.item_id
+
+    def compare_items(self, first, second, field, reverse=False):
+        """Сравнивает два товара по полю field.
+
+        Возвращает -1, 0 или 1; при reverse=True порядок меняется
+        на противоположный.
+        """
+        first_value = self.item_sort_value(first, field)
+        second_value = self.item_sort_value(second, field)
+        if first_value == second_value:
+            return 0
+        if first_value < second_value:
+            result = -1
+        else:
+            result = 1
+        if reverse:
+            result = -result
+        return result
+
+    def sort_items(self, items, field, reverse=False):
+        """Сортирует копию списка товаров сортировкой вставками.
+
+        Параметры:
+            items   - исходный список товаров;
+            field   - поле: title, price, total, category или status;
+            reverse - True для сортировки по убыванию.
+        Исходный список не изменяется.
+        """
+        result = list(items)
+        for index in range(1, len(result)):
+            current = result[index]
+            position = index - 1
+            while (position >= 0 and
+                   self.compare_items(result[position], current, field,
+                                      reverse) > 0):
+                result[position + 1] = result[position]
+                position -= 1
+            result[position + 1] = current
+        return result
+
+    def category_summary(self):
+        """Возвращает сводку по категориям в виде списка словарей.
+
+        Каждый словарь содержит ключи: category_id, name, count, bought,
+        remaining, total. Товары без существующей категории попадают
+        в строку «без категории».
+        """
+        stats = {}
+        for category in self.categories:
+            stats[category.category_id] = {
+                "category_id": category.category_id,
+                "name": category.name,
+                "count": 0,
+                "bought": 0.0,
+                "remaining": 0.0,
+                "total": 0.0,
+            }
+        for item in self.items:
+            key = item.category_id
+            if key not in stats:
+                if 0 not in stats:
+                    stats[0] = {
+                        "category_id": 0,
+                        "name": "без категории",
+                        "count": 0,
+                        "bought": 0.0,
+                        "remaining": 0.0,
+                        "total": 0.0,
+                    }
+                key = 0
+            row = stats[key]
+            row["count"] += 1
+            row["total"] = round(row["total"] + item.total(), 2)
+            if item.is_bought:
+                row["bought"] = round(row["bought"] + item.total(), 2)
+            else:
+                row["remaining"] = round(row["remaining"] + item.total(), 2)
+        result = []
+        for key in stats:
+            result.append(stats[key])
+        return result
+
+    def statistics(self):
+        """Возвращает словарь со статистикой списка покупок."""
+        bought_count = 0
+        total = 0.0
+        max_item = None
+        for item in self.items:
+            if item.is_bought:
+                bought_count += 1
+            total = round(total + item.total(), 2)
+            if max_item is None or item.total() > max_item.total():
+                max_item = item
+        total_count = len(self.items)
+        if total_count > 0:
+            average = round(total / total_count, 2)
+        else:
+            average = 0.0
+        top_name = None
+        top_sum = 0.0
+        for row in self.category_summary():
+            if row["total"] > top_sum:
+                top_sum = row["total"]
+                top_name = row["name"]
+        if max_item is None:
+            max_title = None
+            max_total = 0.0
+        else:
+            max_title = max_item.title
+            max_total = max_item.total()
+        return {
+            "total_count": total_count,
+            "bought_count": bought_count,
+            "unbought_count": total_count - bought_count,
+            "total_sum": total,
+            "average": average,
+            "max_item_title": max_title,
+            "max_item_total": max_total,
+            "top_category": top_name,
+            "top_category_sum": top_sum,
+        }
+
+    def clear_bought(self):
+        """Удаляет все купленные товары и возвращает их количество."""
+        remaining = []
+        removed = 0
+        for item in self.items:
+            if item.is_bought:
+                removed += 1
+            else:
+                remaining.append(item)
+        self.items = remaining
+        return removed
+
+    # ------------------------------------------------------------------
+    # Бюджет
+    # ------------------------------------------------------------------
+
+    def set_budget(self, value):
+        """Устанавливает положительный лимит бюджета."""
+        if value <= 0:
+            return False
+        self.budget = round(float(value), 2)
+        return True
+
+    def clear_budget(self):
+        """Сбрасывает лимит бюджета."""
+        self.budget = 0.0
+
+    def budget_balance(self):
+        """Возвращает остаток бюджета по плану (может быть отрицательным)."""
+        if self.budget <= 0:
+            return 0.0
+        return round(self.budget - self.total_sum(), 2)
+
+    # ------------------------------------------------------------------
     # Подсчёт сумм
     # ------------------------------------------------------------------
 
@@ -216,7 +408,7 @@ class ShoppingManager:
         total = 0.0
         for item in source:
             total += item.total()
-        return total
+        return round(total, 2)
 
     def bought_sum(self):
         """Возвращает сумму стоимостей купленных товаров."""
@@ -224,7 +416,7 @@ class ShoppingManager:
         for item in self.items:
             if item.is_bought:
                 total += item.total()
-        return total
+        return round(total, 2)
 
     def remaining_sum(self):
         """Возвращает сумму стоимостей ещё не купленных товаров."""
@@ -232,7 +424,7 @@ class ShoppingManager:
         for item in self.items:
             if not item.is_bought:
                 total += item.total()
-        return total
+        return round(total, 2)
 
     def category_sum(self, category_id):
         """Возвращает сумму стоимостей товаров указанной категории."""
@@ -240,4 +432,4 @@ class ShoppingManager:
         for item in self.items:
             if item.category_id == category_id:
                 total += item.total()
-        return total
+        return round(total, 2)

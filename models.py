@@ -73,7 +73,7 @@ class PurchaseItem:
 
     def total(self):
         """Возвращает стоимость позиции: цена, умноженная на количество."""
-        return self.price * self.quantity
+        return round(self.price * self.quantity, 2)
 
     def status_text(self):
         """Возвращает статус позиции в виде строки для пользователя."""

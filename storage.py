@@ -4,7 +4,9 @@
 Данные хранятся в обычных текстовых файлах UTF-8:
     categories.txt - категории, формат строки: id;название;
     purchases.txt  - товары, формат строки:
-                     id;название;цена;количество;id_категории;статус.
+                     id;название;цена;количество;id_категории;статус;
+    settings.txt   - настройки, формат строки: budget;значение;
+    report.txt     - текстовый отчёт, формируется по запросу пользователя.
 
 Некорректные строки при загрузке не приводят к аварийному завершению:
 они пропускаются, а их количество возвращается вызывающей стороне.
@@ -12,7 +14,7 @@
 
 import os
 
-from models import Category, PurchaseItem, SEPARATOR
+from models import Category, PurchaseItem, SEPARATOR, format_money
 
 
 def parse_int(text):
@@ -33,8 +35,9 @@ def parse_int(text):
 def parse_price(text):
     """Преобразует строку в положительное дробное число (цену).
 
-    Принимает точку или запятую как разделитель дробной части.
-    Возвращает float или None, если строка не является корректной ценой.
+    Принимает точку или запятую как разделитель дробной части, результат
+    округляется до двух знаков после запятой. Возвращает float или None,
+    если строка не является корректной ценой.
     """
     value = str(text).strip().replace(",", ".")
     if value == "":
@@ -45,7 +48,7 @@ def parse_price(text):
     for part in parts:
         if part == "" or not part.isdigit():
             return None
-    number = float(value)
+    number = round(float(value), 2)
     if number <= 0:
         return None
     return number
@@ -55,11 +58,13 @@ def load_categories(path):
     """Загружает категории из файла.
 
     Возвращает пару (categories, skipped), где categories - список
-    объектов Category, skipped - количество пропущенных некорректных строк.
-    Отсутствующий файл считается пустым.
+    объектов Category, skipped - количество пропущенных некорректных строк
+    (включая строки с повторяющимся идентификатором). Отсутствующий файл
+    считается пустым.
     """
     categories = []
     skipped = 0
+    seen_ids = {}
     if not os.path.exists(path):
         return categories, skipped
 
@@ -77,6 +82,10 @@ def load_categories(path):
             if category_id is None or name == "":
                 skipped += 1
                 continue
+            if category_id in seen_ids:
+                skipped += 1
+                continue
+            seen_ids[category_id] = True
             categories.append(Category(category_id, name))
     return categories, skipped
 
@@ -85,11 +94,13 @@ def load_items(path):
     """Загружает товары из файла.
 
     Возвращает пару (items, skipped), где items - список объектов
-    PurchaseItem, skipped - количество пропущенных некорректных строк.
-    Отсутствующий файл считается пустым.
+    PurchaseItem, skipped - количество пропущенных некорректных строк
+    (включая строки с повторяющимся идентификатором). Отсутствующий файл
+    считается пустым.
     """
     items = []
     skipped = 0
+    seen_ids = {}
     if not os.path.exists(path):
         return items, skipped
 
@@ -123,7 +134,10 @@ def load_items(path):
                     or not status_is_valid):
                 skipped += 1
                 continue
-
+            if item_id in seen_ids:
+                skipped += 1
+                continue
+            seen_ids[item_id] = True
             items.append(PurchaseItem(item_id, title, price, quantity,
                                       category_id, is_bought))
     return items, skipped
@@ -141,3 +155,40 @@ def save_items(items, path):
     with open(path, "w", encoding="utf-8") as file:
         for item in items:
             file.write(item.to_line() + "\n")
+
+
+def load_budget(path):
+    """Загружает лимит бюджета из файла settings.txt.
+
+    Формат строки: budget;значение. При отсутствии файла, некорректной
+    строке или нулевом значении возвращает 0.0 (лимит не установлен).
+    """
+    if not os.path.exists(path):
+        return 0.0
+    with open(path, "r", encoding="utf-8") as file:
+        for raw_line in file:
+            line = raw_line.strip()
+            if line == "":
+                continue
+            parts = line.split(SEPARATOR)
+            if len(parts) != 2:
+                continue
+            if parts[0].strip() != "budget":
+                continue
+            value = parse_price(parts[1])
+            if value is not None:
+                return value
+    return 0.0
+
+
+def save_budget(budget, path):
+    """Записывает лимит бюджета в файл settings.txt."""
+    with open(path, "w", encoding="utf-8") as file:
+        file.write("budget;{}\n".format(format_money(budget)))
+
+
+def save_report(lines, path):
+    """Записывает подготовленные строки отчёта в текстовый файл."""
+    with open(path, "w", encoding="utf-8") as file:
+        for line in lines:
+            file.write(str(line) + "\n")
