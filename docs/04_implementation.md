@@ -57,32 +57,7 @@
 фильтрует список, `search_items` ищет подстроку, `sort_items` сортирует копию
 вставками, `category_summary` и `statistics` собирают отчёты в словарях,
 `clear_bought` удаляет купленное без сброса счётчика id; методы бюджета
-управляют лимитом. В листинге 1 — метод `delete_category`.
-
-Листинг 1 — Фрагмент модуля `manager.py`
-
-```python
-    def delete_category(self, category_id, with_items=False):
-        """Удаляет категорию по идентификатору.
-
-        Если в категории есть товары, они удаляются только при
-        with_items=True. Возвращает True при успешном удалении.
-        """
-        category = self.find_category(category_id)
-        if category is None:
-            return False
-        has_items = self.count_items_in_category(category_id) > 0
-        if has_items and not with_items:
-            return False
-        if with_items:
-            remaining = []
-            for item in self.items:
-                if item.category_id != category_id:
-                    remaining.append(item)
-            self.items = remaining
-        self.categories.remove(category)
-        return True
-```
+управляют лимитом.
 
 ## 3.4 Модуль хранения данных
 
@@ -92,10 +67,10 @@
 `load_items` возвращают список объектов и счётчик пропусков (включая дубликаты
 id); отсутствующий файл даёт пустой список. `save_categories` и `save_items`
 перезаписывают файлы UTF-8 строками `to_line()`; `load_budget`, `save_budget`
-и `save_report` работают с `settings.txt` и `report.txt`. В листинге 2 —
+и `save_report` работают с `settings.txt` и `report.txt`. В листинге 1 —
 функция `parse_price`.
 
-Листинг 2 — Фрагмент модуля `storage.py`
+Листинг 1 — Фрагмент модуля `storage.py`
 
 ```python
 def parse_price(text):
