@@ -33,9 +33,8 @@
 | `main`, `main_menu` | загрузка данных, создание менеджера, цикл главного меню |
 | `categories_menu`, `items_menu`, `reports_menu`, `search_sort_menu`, `budget_stats_menu` | циклы подменю |
 | `ask_name`, `ask_id`, `ask_price`, `ask_quantity`, `ask_search_query`, `ask_confirmation`, `ask_existing_category`, `ask_existing_item` | запрос и проверка ввода |
-| `save_all` | сохранение категорий, товаров и бюджета |
+| `save_all`, `show_categories`, `build_statistics_lines`, `build_report_lines` | сохранение, список категорий, статистика, текст отчёта |
 | `build_row`, `calc_widths`, `make_separator`, `build_items_table_lines`, `build_category_summary_lines`, `print_table` | построение и вывод таблиц |
-| `build_statistics_lines`, `build_report_lines`, `show_categories` | статистика, текст отчёта, список категорий |
 | `add_category_dialog`, `delete_category_dialog`, `add_item_dialog`, `edit_item_dialog`, `toggle_item_dialog`, `delete_item_dialog`, `clear_bought_dialog` | диалоги изменения данных |
 | `category_sum_dialog`, `category_items_dialog`, `unbought_items_dialog`, `category_summary_dialog` | отчёты и фильтры |
 | `search_items_dialog`, `show_sorted_items`, `show_budget_dialog`, `set_budget_dialog`, `reset_budget_dialog`, `show_statistics_dialog`, `export_report_dialog` | поиск, сортировка, бюджет, статистика, экспорт |
@@ -105,6 +104,12 @@ def parse_price(text):
 и `build_category_summary_lines` формируют строки таблиц, `print_table`
 выводит их в консоль, `build_report_lines` собирает текст для экспорта.
 
+На рисунках 4–9 приведены скриншоты работы программы: на рисунке 4 показано
+главное меню после запуска, на рисунке 5 — подменю категорий и список
+категорий, на рисунке 6 — таблица списка покупок, на рисунке 7 — подменю
+отчётов, на рисунке 8 — сообщение о некорректном вводе, на рисунке 9 —
+содержимое файлов данных.
+
 [Место для скриншота — Рисунок 4 — Главное меню программы после запуска
 `python main.py`]
 
@@ -136,6 +141,9 @@ def parse_price(text):
 без учёта регистра и сортирует список по названию (А–Я), цене (по
 возрастанию), стоимости (по убыванию), категории (А–Я) или статусу (сначала
 некупленные) устойчивым алгоритмом вставками.
+
+На рисунке 10 показаны результаты поиска, сортировки и сводный отчёт по
+категориям.
 
 [Место для скриншота — Рисунок 10 — Поиск, сортировка и сводный отчёт по
 категориям]

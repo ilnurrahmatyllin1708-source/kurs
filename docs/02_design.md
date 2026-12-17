@@ -71,11 +71,8 @@ main.py  --->  manager.py  --->  models.py
 | `__init__` | `item_id`, `title`, `price`, `quantity`, `category_id`, `is_bought=False` | — | создание позиции; по умолчанию не куплена |
 | `total` | — | `float` | стоимость `price * quantity`, округление до 2 знаков |
 | `status_text` | — | `str` | «куплено» или «не куплено» |
-| `mark_bought` | — | — | установить статус «куплено» |
-| `mark_not_bought` | — | — | снять статус «куплено» |
-| `toggle_status` | — | — | переключить статус |
-| `to_line` | — | `str` | строка для файла `purchases.txt` |
-| `__str__` | — | `str` | представление `[1] Молоко 3,2% - 89.90 x 2 = 179.80 (не куплено)` |
+| `mark_bought`, `mark_not_bought`, `toggle_status` | — | — | установить, снять или переключить статус «куплено» |
+| `to_line`, `__str__` | — | `str` | строка файла `purchases.txt` и представление для консоли |
 
 Функция `format_money(value)` возвращает сумму с двумя знаками после запятой.
 
@@ -98,26 +95,16 @@ main.py  --->  manager.py  --->  models.py
 
 | Метод | Параметры | Возвращает | Назначение |
 |---|---|---|---|
-| `next_category_id`, `next_item_id` | — | `int` | следующий id: значение счётчика + 1 |
-| `add_category` | `name` | `Category` или `None` | добавить категорию с уникальным названием |
-| `find_category`, `find_item` | `category_id` / `item_id` | объект или `None` | поиск категории или товара по id |
-| `category_name` | `category_id` | `str` | название или «без категории» |
-| `count_items_in_category` | `category_id` | `int` | число товаров категории |
-| `delete_category` | `category_id`, `with_items=False` | `bool` | удалить категорию; при товарах требует `with_items=True` |
-| `add_item` | `title`, `price`, `quantity`, `category_id` | `PurchaseItem` или `None` | добавить товар после проверки полей |
-| `update_item` | `item_id`, `title`, `price`, `quantity`, `category_id` | `bool` | изменить поля товара |
-| `toggle_item_status`, `delete_item` | `item_id` | `bool` | переключить статус или удалить товар |
-| `get_items` | `category_id=None`, `only_unbought=False` | `list` | выборка с фильтрацией |
-| `search_items` | `query` | `list` | поиск по части названия без учёта регистра |
-| `item_sort_value`, `compare_items` | `item`, `field`; `first`, `second`, `field`, `reverse=False` | значение; `int` | ключ сортировки (`title`, `price`, `total`, `category`, `status`) и сравнение (`-1`, `0`, `1`) |
-| `sort_items` | `items`, `field`, `reverse=False` | `list` | сортировка вставками копии списка |
-| `category_summary` | — | `list` | сводка по категориям: список словарей с итогами |
-| `statistics` | — | `dict` | количество, суммы, средняя стоимость, лидеры |
-| `clear_bought` | — | `int` | удалить купленные товары, вернуть количество |
-| `set_budget`, `clear_budget`, `budget_balance` | `value` / — / — | `bool`, —, `float` | установить или сбросить лимит; остаток по плану (< 0 — превышение) |
-| `total_sum` | `items=None` | `float` | сумма по переданному или всему списку |
-| `bought_sum`, `remaining_sum` | — | `float` | суммы купленных и некупленных товаров |
-| `category_sum` | `category_id` | `float` | сумма по категории |
+| `next_category_id`, `next_item_id` | — | `int` | следующий id (счётчик + 1) |
+| `add_category`, `add_item` | `name` или поля товара | объект или `None` | добавление после проверки полей и уникальности |
+| `find_category`, `find_item`, `category_name`, `count_items_in_category` | id | объект, `str`, `int` | поиск по id, название категории, число товаров |
+| `delete_category` | `category_id`, `with_items=False` | `bool` | удалить категорию (с товарами — при `with_items=True`) |
+| `update_item`, `toggle_item_status`, `delete_item` | `item_id` и поля товара | `bool` | изменить товар, сменить статус, удалить |
+| `get_items` | `category_id=None`, `only_unbought=False` | `list` | фильтрация по категории и статусу |
+| `search_items`, `sort_items` | `query`; `items`, `field`, `reverse=False` | `list` | поиск подстроки; устойчивая сортировка вставками |
+| `category_summary`, `statistics`, `clear_bought` | — | `list`, `dict`, `int` | сводка по категориям, статистика, очистка купленного |
+| `set_budget`, `clear_budget`, `budget_balance` | `value` / — | `bool`, `float` | установка и сброс лимита, остаток бюджета |
+| `total_sum`, `bought_sum`, `remaining_sum`, `category_sum` | `items=None` / id | `float` | суммы по списку, купленному, остатку и категории |
 
 Конструктор принимает списки и бюджет, вычисляет счётчики id по максимуму,
 поэтому удалённые id не повторяются. `delete_category` при наличии товаров
@@ -184,8 +171,7 @@ main.py  --->  manager.py  --->  models.py
 | Количество | целое положительное | `parse_int` | сообщение, повтор запроса |
 | Существование категории или товара | id из списка | `find_category`, `find_item` | сообщение, повтор запроса |
 | Дубликат категории | уникальное без учёта регистра | сравнение в нижнем регистре | сообщение о дубликате |
-| Подтверждение действия | «да» или «д» | приведение к нижнему регистру | иной ответ отменяет действие |
-| Пустой ввод при редактировании | Enter | проверка пустой строки | поле не изменяется |
+| Подтверждение и Enter при вводе | «да»/«д» или пустая строка | приведение к нижнему регистру, проверка пустоты | отмена действия или сохранение поля |
 
 ## 2.6 Блок-схемы основных алгоритмов
 
